@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cork Town Council - Public Inbox</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- Gmail-inspired CSS Reset & Base --- */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Roboto', Arial, sans-serif;
+            background-color: #f6f8fc;
+            color: #202124;
+            overflow: hidden;
+        }
+
+        /* --- Header --- */
+        .header {
+            height: 64px;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            border-bottom: 1px solid #eaecf0;
+            flex-shrink: 0;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            width: 256px;
+        }
+        
+        .hamburger { font-size: 20px; color: #5f6368; margin-right: 20px; cursor: pointer; }
+        .logo-text { font-size: 22px; color: #5f6368; font-weight: 400; }
+        .logo-text span { color: #ea4335; font-weight: bold; } /* Gmail Red */
+
+        .search-bar {
+            flex: 1;
+            max-width: 720px;
+            background: #f1f3f4;
+            height: 46px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            margin-left: 20px;
+            transition: background 0.2s;
+        }
+        .search-bar:focus-within { background: white; box-shadow: 0 1px 2px rgba(0,0,0,0.1), 0 0 2px rgba(0,0,0,0.1); }
+        .search-icon { color: #5f6368; margin-right: 10px; }
+        .search-input { border: none; background: transparent; flex: 1; outline: none; font-size: 16px; }
+
+        /* --- Main Layout --- */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 64px);
+        }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: 256px;
+            padding-top: 15px;
+            flex-shrink: 0;
+        }
+
+        .compose-btn {
+            width: 140px;
+            height: 56px;
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+            display: flex;
+            align-items: center;
+            padding-left: 15px;
+            margin-left: 15px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: box-shadow 0.2s;
+        }
+        .compose-btn:hover { box-shadow: 0 4px 6px 0 rgba(60,64,67,0.3); }
+        .plus-icon { font-size: 24px; margin-right: 15px; color: #ea4335; } /* Google colors */
+
+        .nav-item {
+            padding: 10px 0 10px 26px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #202124;
+            cursor: pointer;
+            border-top-right-radius: 20px;
+            border-bottom-right-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            padding-right: 20px;
+        }
+        .nav-item.active { background-color: #fce8e6; color: #d93025; } /* Active red tint */
+        .nav-item:hover:not(.active) { background-color: #f1f3f4; }
+
+        /* --- Email List (Middle) --- */
+        .email-list-panel {
+            width: 380px;
+            background: white;
+            overflow-y: auto;
+            border-right: 1px solid #eaecf0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .email-item {
+            padding: 15px;
+            border-bottom: 1px solid #f1f3f4;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        .email-item:hover { background-color: #f9f9f9; box-shadow: inset 1px 0 0 #dadce0; }
+        .email-item.unread { background-color: white; }
+        .email-item.read { background-color: #f4f7f9; }
+        .email-item.selected { background-color: #e8f0fe; border-left: 4px solid #1a73e8; } /* Gmail Blue selection */
+
+        .email-top-line { display: flex; justify-content: space-between; margin-bottom: 4px; }
+        .sender-name { font-weight: 700; font-size: 14px; color: #202124; }
+        .email-time { font-size: 12px; color: #5f6368; font-weight: 500; }
+        
+        .email-subject { font-size: 14px; color: #202124; font-weight: 700; margin-bottom: 4px; }
+        .email-snippet { font-size: 13px; color: #5f6368; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* --- Reading Pane (Right) --- */
+        .reading-pane {
+            flex: 1;
+            background: white;
+            padding: 20px 40px;
+            overflow-y: auto;
+            border-top-left-radius: 10px; /* Subtle curve */
+            margin: 10px 10px 0 0;
+            box-shadow: -2px 0 5px rgba(0,0,0,0.02);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .empty-view {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: #5f6368;
+            font-size: 18px;
+        }
+
+        .mail-content-header { margin-bottom: 30px; }
+        .mail-subject-large { font-size: 22px; margin: 0 0 20px 0; font-weight: 400; color: #202124; }
+        
+        .sender-details { display: flex; align-items: center; margin-bottom: 20px; }
+        .avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 18px; font-weight: 500; margin-right: 15px;
+        }
+        .sender-meta { display: flex; flex-direction: column; }
+        .meta-name { font-size: 14px; font-weight: 700; }
+        .meta-email { font-size: 12px; color: #5f6368; }
+        .meta-date { font-size: 12px; color: #5f6368; margin-top: 2px; }
+
+        .mail-body-text { font-size: 14px; line-height: 1.6; color: #202124; white-space: pre-wrap; }
+
+        /* Label badges */
+        .label { font-size: 11px; padding: 2px 6px; border-radius: 4px; border: 1px solid #ddd; margin-left: 5px; font-weight: normal; }
+        .label-infra { background-color: #fce8e6; color: #c5221f; border-color: #fce8e6; } /* Red */
+        .label-biz { background-color: #fef7e0; color: #ea8600; border-color: #fef7e0; } /* Yellow */
+        .label-public { background-color: #e6f4ea; color: #137333; border-color: #e6f4ea; } /* Green */
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo-area">
+            <div class="hamburger">☰</div>
+            <div class="logo-text"><span>M</span>ail <small style="color:#666; font-size:14px;">(Cork Town Council)</small></div>
+        </div>
+        <div class="search-bar">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" placeholder="Search mail (e.g., 'street lights', 'safety')">
+        </div>
+        <div style="margin-left:auto; font-size:20px; cursor:pointer;">⚙️ 👤</div>
+    </div>
+
+    <!-- Main Body -->
+    <div class="main-container">
+        
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="compose-btn">
+                <span class="plus-icon">+</span>
+                <span style="font-weight: 500; font-size:14px; color: #3c4043;">Compose</span>
+            </div>
+            <div class="nav-item active">
+                <span>📥 Inbox</span>
+                <span style="font-weight:bold; font-size:12px;">8</span>
+            </div>
+            <div class="nav-item"><span>⭐ Starred</span></div>
+            <div class="nav-item"><span>🕒 Snoozed</span></div>
+            <div class="nav-item"><span>📤 Sent</span></div>
+            <div class="nav-item"><span>📄 Drafts</span></div>
+            
+            <div style="margin-top: 20px; padding-left: 26px; font-size: 12px; font-weight:bold; color: #5f6368; text-transform:uppercase;">Labels</div>
+            <div class="nav-item"><span>● Infrastructure</span></div>
+            <div class="nav-item"><span>● Public Safety</span></div>
+            <div class="nav-item"><span>● Budget</span></div>
+        </div>
+
+        <!-- Email List -->
+        <div class="email-list-panel" id="emailListContainer">
+            <!-- Emails will be injected here via JS -->
+        </div>
+
+        <!-- Reading Pane -->
+        <div class="reading-pane" id="readingPane">
+            <div class="empty-view">Select an email to read</div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Data Source: Cork Town Lighting Issues ---
+        const emails = [
+            {
+                id: 1,
+                sender: "Liam O'Connor (The Old Oak Pub)",
+                email: "liam@oldoakcork.ie",
+                avatarColor: "#1a73e8", // Blue
+                initial: "L",
+                label: "Biz Impact",
+                labelClass: "label-biz",
+                subject: "Patrons afraid to leave the pub after 8 PM",
+                time: "10:42 AM",
+                snippet: "The alleyway behind Oliver Plunkett Street is pitch black...",
+                body: `Dear Council,
+
+I run The Old Oak on Oliver Plunkett Street. I'm writing to report a serious issue affecting the night-time economy of Cork Town.
+
+The streetlights in the alleyways connecting to the main street (specifically Grafton Alley) have been out for three weeks. Two nights ago, one of my regulars was mugged while walking to the taxi rank. 
+
+Now, customers are leaving before 8 PM because they don't feel safe walking to their cars. We are already struggling with rising energy costs; we cannot afford to lose customers because the Council won't change a lightbulb.
+
+Please advise when the maintenance crew will be dispatched.
+
+Regards,
+Liam O'Connor`
+            },
+            {
+                id: 2,
+                sender: "Sarah Walsh (UCC Student Union)",
+                email: "su.president@ucc.ie",
+                avatarColor: "#ea4335", // Red
+                initial: "S",
+                label: "Safety",
+                labelClass: "label-infra",
+                subject: "URGENT: Western Road lighting failure",
+                time: "09:15 AM",
+                snippet: "Students walking from the library are using phone torches...",
+                body: `To the City Engineer,
+
+On behalf of the 20,000 students at University College Cork (UCC), I am flagging a critical safety hazard.
+
+The stretch of road between the Western Gateway Building and the student accommodation blocks is currently unlit. This is a high-traffic area for students studying late at the library. 
+
+We have received multiple reports of harassment in this dark zone over the weekend. It is unacceptable that in a university town, the main route home for students is left in total darkness. 
+
+If this is a "load-shedding" measure to save energy, please choose a less vulnerable location.
+
+Sincerely,
+Sarah Walsh
+Student Union President`
+            },
+            {
+                id: 3,
+                sender: "Sgt. Patrick Murphy (Garda Síochána)",
+                email: "p.murphy@garda.ie",
+                avatarColor: "#188038", // Green
+                initial: "P",
+                label: "Police Dept",
+                labelClass: "label-public",
+                subject: "CCTV Blindspots in North Main Street",
+                time: "Yesterday",
+                snippet: "We cannot identify the suspects due to low lux levels...",
+                body: `To: City Council Infrastructure Dept
+
+Ref: Incident #4492 - Vandalism at North Main Street.
+
+We are currently investigating the smashing of shop windows that occurred last Tuesday. However, the review of the City Council CCTV footage has proven useless. 
+
+Due to the dimming of the LED streetlights to 30% capacity after midnight, the cameras could not capture facial features of the perpetrators. The footage is just grain and shadow.
+
+While we understand the need for energy efficiency, the current lighting levels in the city centre are compromising our ability to police the streets effectively. We request an immediate review of the dimming protocols for the weekend period.
+
+Sgt. Patrick Murphy
+Anglesea Street Station`
+            },
+            {
+                id: 4,
+                sender: "EirGrid Networks",
+                email: "alerts@eirgrid.ie",
+                avatarColor: "#fbbc04", // Yellow
+                initial: "E",
+                label: "Provider",
+                labelClass: "label-infra",
+                subject: "RE: Maintenance Ticket #5501 (Shandon Area)",
+                time: "Nov 26",
+                snippet: "The Victorian-era poles cannot support modern LEDs without...",
+                body: `To the City Planner,
+
+Regarding the blackout in the Shandon area (near the Bells):
+
+We have inspected the site. The issue is not as simple as replacing bulbs. The cast-iron poles in this historic quarter date back to the 1920s. The internal wiring has disintegrated due to water ingress from the recent storms.
+
+To fix this, we need to excavate the cobblestones and lay new conduit. This will cost approximately €150,000 and requires a heritage permit. 
+
+We cannot restore power to these streets until this capital expenditure is approved. The "quick fix" budget you provided is insufficient for this level of structural failure.
+
+Awaiting your budget code.
+
+Davey Miller
+Senior Engineer, EirGrid`
+            },
+            {
+                id: 5,
+                sender: "Mrs. Margaret O'Sullivan",
+                email: "mags.osullivan55@gmail.com",
+                avatarColor: "#a142f4", // Purple
+                initial: "M",
+                label: "Resident",
+                labelClass: "label-public",
+                subject: "Slip and fall on Patrick's Hill",
+                time: "Nov 25",
+                snippet: "I have lived in Cork for 60 years and never seen it this dark...",
+                body: `Hello,
+
+I am writing to you from the fracture clinic at CUH. 
+
+Last night, while walking my dog on Patrick's Hill, I missed a step because the street lamp was flickering and then went out completely. I slipped on the wet leaves and twisted my ankle badly.
+
+I have lived in Cork for 60 years. I remember when we had gas lamps that were more reliable than these new "smart" lights that never seem to work. 
+
+I am an elderly woman living alone. If I can't walk my dog safely in the evening, I feel like a prisoner in my own home. Please fix the lights.
+
+Margaret.`
+            },
+            {
+                id: 6,
+                sender: "Cork Cycling Campaign",
+                email: "chair@corkcycling.com",
+                avatarColor: "#00acc1", // Cyan
+                initial: "C",
+                label: "Transport",
+                labelClass: "label-biz",
+                subject: "Invisible bollards on the new cycle lane",
+                time: "Nov 24",
+                snippet: "Three cyclists have crashed into the new separators...",
+                body: `Hi Infrastructure Team,
+
+We welcome the new cycle lanes on the South Mall. However, there is a major design flaw.
+
+The black bollards used to separate the lane are completely invisible at night because the overhead street lighting is too dim/spaced too far apart. 
+
+Three cyclists have crashed into these bollards this week alone. One required stitches. 
+
+We need reflective strips added immediately, or the street lighting intensity needs to be increased. You are building infrastructure for safety, but the lack of lighting is making it dangerous.
+
+Regards,
+Cork Cycling Campaign`
+            },
+            {
+                id: 7,
+                sender: "Tourism Ireland (Cork Office)",
+                email: "info@tourismcork.ie",
+                avatarColor: "#ff6d00", // Orange
+                initial: "T",
+                label: "Tourism",
+                labelClass: "label-biz",
+                subject: "Negative reviews regarding city ambiance",
+                time: "Nov 23",
+                snippet: "Tourists are complaining the city feels 'gloomy' and 'closed'...",
+                body: `Dear Council Members,
+
+We are compiling the end-of-season feedback from cruise ship passengers and hotel guests. A recurring theme this year is the lighting.
+
+Tourists visiting the English Market and the Cathedral area in the late afternoon/evening have described the city as "gloomy," "unwelcoming," and "ominous." 
+
+Lighting is not just about safety; it is about "placemaking." If we want Cork to be a destination city, we cannot have our major monuments sitting in darkness to save a few Euro on the electricity bill. The Shandon Bells tower should be floodlit, not hidden in the dark.
+
+Please consider the reputational damage to our tourism brand.
+
+Best,
+Tourism Office`
+            },
+            {
+                id: 8,
+                sender: "Green Party Representative",
+                email: "cllr.green@corkcouncil.ie",
+                avatarColor: "#4caf50", // Green
+                initial: "G",
+                label: "Policy",
+                labelClass: "label-infra",
+                subject: "Support for dimming (with modifications)",
+                time: "Nov 22",
+                snippet: "We support the Dark Skies initiative but acknowledge the safety...",
+                body: `Colleagues,
+
+I see the flood of complaints regarding the new lighting schedule. 
+
+While my party fully supports the "Dark Skies" initiative and the reduction of light pollution (which has been great for the bat population along the River Lee), we must acknowledge the human element.
+
+We cannot simply turn off lights in high-crime areas. 
+
+Proposal: Can we install motion-sensor lighting in the residential zones? This would keep the streets dark (saving energy/wildlife) but instantly light up fully when a pedestrian is detected. This technology exists and should be piloted in the Victorian Quarter.
+
+Let's find a middle ground.
+
+Cllr. Green`
+            }
+        ];
+
+        // --- Logic to Render ---
+        const listContainer = document.getElementById('emailListContainer');
+        const readingPane = document.getElementById('readingPane');
+
+        function renderList() {
+            listContainer.innerHTML = '';
+            emails.forEach(email => {
+                const el = document.createElement('div');
+                el.className = `email-item ${email.id === 1 ? 'unread' : 'read'}`; // First one looks unread
+                el.innerHTML = `
+                    <div class="email-top-line">
+                        <span class="sender-name">${email.sender.split('(')[0]}</span>
+                        <span class="email-time">${email.time}</span>
+                    </div>
+                    <div class="email-subject">${email.subject}</div>
+                    <div class="email-snippet">
+                        <span class="label ${email.labelClass}">${email.label}</span>
+                        ${email.snippet}
+                    </div>
+                `;
+                el.onclick = () => loadEmail(email, el);
+                listContainer.appendChild(el);
+            });
+        }
+
+        function loadEmail(email, listElement) {
+            // Highlight selected in list
+            document.querySelectorAll('.email-item').forEach(e => e.classList.remove('selected'));
+            listElement.classList.add('selected');
+            listElement.classList.remove('unread');
+            listElement.classList.add('read');
+
+            // Render Right Pane
+            readingPane.innerHTML = `
+                <div class="mail-content-header">
+                    <h2 class="mail-subject-large">
+                        ${email.subject} 
+                        <span class="label ${email.labelClass}" style="vertical-align:middle; font-size:12px;">${email.label}</span>
+                    </h2>
+                    <div class="sender-details">
+                        <div class="avatar" style="background-color: ${email.avatarColor}">${email.initial}</div>
+                        <div class="sender-meta">
+                            <span class="meta-name">${email.sender}</span>
+                            <span class="meta-email">&lt;${email.email}&gt;</span>
+                            <span class="meta-date">to City Council, Public Works • ${email.time}</span>
+                        </div>
+                        <div style="margin-left:auto; color:#5f6368; font-size:12px;">
+                            ⭐ ↩️ ➡️ ︙
+                        </div>
+                    </div>
+                </div>
+                <hr style="border:0; border-top:1px solid #f1f3f4; margin-bottom:20px;">
+                <div class="mail-body-text">${email.body}</div>
+                
+                <div style="margin-top:40px; display:flex; gap:10px;">
+                    <button style="border:1px solid #dadce0; background:white; padding:8px 24px; border-radius:18px; color:#5f6368; font-weight:500; cursor:pointer;">Reply</button>
+                    <button style="border:1px solid #dadce0; background:white; padding:8px 24px; border-radius:18px; color:#5f6368; font-weight:500; cursor:pointer;">Forward</button>
+                </div>
+            `;
+        }
+
+        // Initialize
+        renderList();
+
+    </script>
+</body>
+</html>
